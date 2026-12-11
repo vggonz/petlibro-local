@@ -9,7 +9,8 @@ OpenWrt router. The server and the device are on the same LAN. Written for OpenW
 
 > Each step has a check you can run, so verify it and adjust for your setup.
 
-Placeholders used below: `<SERVER_IP>` (the host running your MQTT broker, usually Home Assistant), `<DEVICE_IP>` (the feeder),
+Placeholders used below: `<SERVER_IP>` (the host running your MQTT broker, usually Home Assistant, or the
+[all-in-one stack](standalone.md#all-in-one-stack-with-its-own-mosquitto)), `<DEVICE_IP>` (the feeder),
 `<ROUTER_IP>` (the router's LAN address, usually `192.168.1.1`).
 
 - [1. Static addresses](#1-static-addresses)
@@ -143,20 +144,23 @@ it is the firewall. Open the web UI port (8765) only to the machines you manage 
 
 1. Static leases for the server and the device.
 2. Have Petlibro Local and your MQTT broker running. With Docker, also add the device and its broker login (see
-   [Running standalone](standalone.md)).
+   [Running standalone](standalone.md)). With the all-in-one stack, start it and add the device's login in the app
+   (Manual Setup); the app writes it to the stack's Mosquitto for you.
 3. Allow the device through the server's firewall (3d) and add the DNS override, then power-cycle the device.
-4. Check the broker's log and the app: the device must connect and show up. On Home Assistant, run **Auto Setup**
-   for a new device now.
+4. Check the broker's log (`docker compose -f docker-compose.standalone.yml logs -f mosquitto` with the all-in-one
+   stack) and the app: the device must connect and show up. On Home Assistant, run **Auto Setup** for a new device now.
 5. Only then add the DNS redirect (3a) and the WAN block (3b).
 
-Restarting Mosquitto reboots the devices (see
+Restarting Mosquitto (or its container in the all-in-one stack) reboots the devices (see
 [Networking](networking.md#restarting-mosquitto-reboots-your-devices)), so avoid doing it near a feeding time. Never
 publish port 1883 to the internet: the broker is meant for your LAN only.
 
 ## Capturing a new device's traffic
 
 For a model the app does not know yet, or to read a device's MQTT login, use the relay in
-[mqtt_proxy.py](../tools/mqtt_proxy.py), with the setup steps at the top of the file. It needs only the DNS override from
+[mqtt_proxy.py](../tools/mqtt_proxy.py), with the setup steps at the top of the file (with the all-in-one stack, see
+[Running standalone](standalone.md#capture-a-devices-login-with-the-relay), which also stops the stack so port 1883 is
+free). It needs only the DNS override from
 section 2 (no router shell and no packet capture on the router). Two OpenWrt-specific points:
 
 - Look up the **real** cloud address through a public resolver (`nslookup mqtt.us.petlibro.com 8.8.8.8`), because your
